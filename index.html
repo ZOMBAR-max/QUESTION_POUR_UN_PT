@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Quotidien — Spéciale Zombar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         EXOSQUELETTE DES QUESTIONS (MODIFIABLE LIBREMENT, SANS LIMITE FIXE)
+         - type: "qcm" ou "libre" (un seul mot à changer)
+         - points: quantificateur modifiable à la main
+         - reponses: liste des réponses acceptées (utile surtout en "libre")
+         ===================================================================== -->
+    <script>
+        const CATEGORIES = [
+            "Sexe",
+            "Culture internet",
+            "Art",
+            "Sport",
+            "Spéciale Zombar"
+        ];
+
+        const QUESTION_BANK = {
+            "Sexe": [
+                {
+                    id: "sexe-1",
+                    type: "qcm",
+                    points: 1,
+                    question: "",
+                    options: ["", "", "", ""],
+                    reponses: [""]
+                },
+                {
+                    id: "sexe-2",
+                    type: "libre",
+                    points: 1,
+                    question: "",
+                    reponses: ["", "", ""]
+                }
+            ],
+            "Culture internet": [
+                {
+                    id: "net-1",
+                    type: "qcm",
+                    points: 1,
+                    question: "",
+                    options: ["", "", "", ""],
+                    reponses: [""]
+                },
+                {
+                    id: "net-2",
+                    type: "libre",
+                    points: 1,
+                    question: "",
+                    reponses: ["", "", ""]
+                }
+            ],
+            "Art": [
+                {
+                    id: "art-1",
+                    type: "qcm",
+                    points: 1,
+                    question: "",
+                    options: ["", "", "", ""],
+                    reponses: [""]
+                },
+                {
+                    id: "art-2",
+                    type: "libre",
+                    points: 1,
+                    question: "",
+                    reponses: ["", "", ""]
+                }
+            ],
+            "Sport": [
+                {
+                    id: "sport-1",
+                    type: "qcm",
+                    points: 1,
+                    question: "",
+                    options: ["", "", "", ""],
+                    reponses: [""]
+                },
+                {
+                    id: "sport-2",
+                    type: "libre",
+                    points: 1,
+                    question: "",
+                    reponses: [""]
+                }
+            ],
+            "Spéciale Zombar": [
+                {
+                    id: "zombar-1",
+                    type: "qcm",
+                    points: 1,
+                    question: "",
+                    options: ["", "", "", ""],
+                    reponses: [""]
+                },
+                {
+                    id: "zombar-2",
+                    type: "libre",
+                    points: 1,
+                    question: "",
+                    reponses: ["", "", ""]
+                }
+            ]
+        };
+
+        // Configuration Supabase
+        const SUPABASE_URL = "https://lntedrrqwnwjqgurwghl.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_xW-_S8cWhoN05mUH1yW4RQ_za5fdwyT";
+
+        // Compte Admin dédié
+        const ADMIN_PROFILE = {
+            firstName: "Aristote",
+            lastName: "Boucher",
+            passwordPlain: "Zombar_8h-Boucher!2026"
+        };
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    </script>
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center font-mono font-extrabold text-slate-950">
+                    Z5
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white">Quiz Quotidien — Spéciale Zombar</h1>
+                    <p id="status-banner" class="text-xs font-mono text-slate-400">État : chargement...</p>
+                </div>
+            </div>
+
+            <div id="user-bar" class="hidden items-center gap-3">
+                <span id="user-badge" class="text-xs font-mono px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-300"></span>
+                <button onclick="logout()" class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                    Déconnexion
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-8 space-y-8 flex-grow">
+
+        <!-- AUTH -->
+        <section id="auth-section" class="max-w-md mx-auto bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <h2 class="text-2xl font-bold text-white text-center mb-2">Connexion / Inscription</h2>
+            <p class="text-xs text-slate-400 text-center mb-6">Prénom, nom de famille et mot de passe.</p>
+
+            <div class="grid grid-cols-2 gap-2 mb-5">
+                <button id="tab-login" onclick="setAuthMode('login')" class="py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950">
+                    Se connecter
+                </button>
+                <button id="tab-register" onclick="setAuthMode('register')" class="py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300">
+                    Créer un compte
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <input id="auth-first" type="text" placeholder="Prénom" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                <input id="auth-last" type="text" placeholder="Nom de famille" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                <input id="auth-pass" type="password" placeholder="Mot de passe" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white">
+                <div id="auth-msg" class="hidden p-3 rounded-xl text-sm border"></div>
+                <button onclick="submitAuth()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 font-bold text-white shadow-lg">
+                    Valider
+                </button>
+            </div>
+        </section>
+
+        <!-- PANNEAU ADMIN (UNIQUEMENT ARISTOTE BOUCHER) -->
+        <section id="admin-panel" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-3xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-mono uppercase tracking-wider text-amber-400">Contrôle Admin Exclusif</p>
+                    <h2 class="text-xl font-bold text-white">Pilotage du jeu (Aristote Boucher)</h2>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="adminStartGame()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white">
+                        ▶ Lancer
+                    </button>
+                    <button onclick="adminPauseGame()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 font-semibold text-sm text-slate-950">
+                        ⏸ Pause
+                    </button>
+                    <button onclick="adminResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-semibold text-sm text-white">
+                        ↺ Réinitialiser tout
+                    </button>
+                </div>
+            </div>
+            <p id="admin-feedback" class="text-sm text-amber-200"></p>
+        </section>
+
+        <!-- QUESTIONS DU JOUR (JOUEURS) -->
+        <section id="questions-section" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-2xl font-bold text-white">Questions du jour</h2>
+                <span id="day-key-label" class="text-xs font-mono text-slate-400"></span>
+            </div>
+            <div id="questions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+
+        <!-- LEADERBOARDS (TOP 5 PAR CATÉGORIE + TOP 5 GÉNÉRAL) -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-2xl font-bold text-white">Classements (Top 5)</h2>
+                <button onclick="refreshAll()" class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    Actualiser
+                </button>
+            </div>
+
+            <div class="bg-slate-900/90 border border-amber-500/30 rounded-3xl p-5">
+                <h3 class="text-sm font-mono uppercase tracking-wider text-amber-400 mb-3">Top 5 Général (Moyenne des 5 catégories)</h3>
+                <div id="leaderboard-global" class="space-y-2 text-sm"></div>
+            </div>
+
+            <div id="leaderboards-categories" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+    </main>
+
+    <script>
+        let authMode = "login";
+        let currentUser = null;
+        let gameState = null;
+        let allUsers = [];
+        let myAnswersToday = {};
+
+        function normalizeKey(first, last) {
+            return `${first || ""} ${last || ""}`
+                .trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, "_");
+        }
+
+        function normalizeText(str) {
+            return String(str || "")
+                .trim()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, " ");
+        }
+
+        // Clé de journée basculant à 8h00 heure locale
+        function getGameDayKey(now = new Date()) {
+            const shifted = new Date(now.getTime() - 8 * 60 * 60 * 1000);
+            const y = shifted.getFullYear();
+            const m = String(shifted.getMonth() + 1).padStart(2, "0");
+            const d = String(shifted.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        async function sha256(text) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            document.getElementById("tab-login").className = mode === "login"
+                ? "py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950"
+                : "py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300";
+            document.getElementById("tab-register").className = mode === "register"
+                ? "py-2.5 rounded-xl text-sm font-semibold bg-amber-500 text-slate-950"
+                : "py-2.5 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300";
+            document.getElementById("auth-msg").classList.add("hidden");
+        }
+
+        function showAuthMsg(msg, isError = true) {
+            const el = document.getElementById("auth-msg");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            el.className = isError
+                ? "p-3 rounded-xl text-sm border bg-rose-950/70 border-rose-600/50 text-rose-200"
+                : "p-3 rounded-xl text-sm border bg-emerald-950/70 border-emerald-600/50 text-emerald-200";
+        }
+
+        async function ensureAdminExists() {
+            const key = normalizeKey(ADMIN_PROFILE.firstName, ADMIN_PROFILE.lastName);
+            const { data } = await supabaseClient.from("quiz_users").select("id").eq("normalized_key", key).maybeSingle();
+            if (!data) {
+                const hash = await sha256(ADMIN_PROFILE.passwordPlain);
+                await supabaseClient.from("quiz_users").insert([{
+                    first_name: ADMIN_PROFILE.firstName,
+                    last_name: ADMIN_PROFILE.lastName,
+                    normalized_key: key,
+                    password_hash: hash,
+                    is_admin: true
+                }]);
+            }
+        }
+
+        async function submitAuth() {
+            const first = document.getElementById("auth-first").value.trim();
+            const last = document.getElementById("auth-last").value.trim();
+            const pass = document.getElementById("auth-pass").value;
+
+            if (!first || !last || !pass) {
+                showAuthMsg("Remplis prénom, nom de famille et mot de passe.");
+                return;
+            }
+
+            await ensureAdminExists();
+
+            const key = normalizeKey(first, last);
+            const hash = await sha256(pass);
+
+            const { data: existing, error } = await supabaseClient
+                .from("quiz_users")
+                .select("*")
+                .eq("normalized_key", key)
+                .maybeSingle();
+
+            if (error) {
+                showAuthMsg("Erreur Supabase : " + error.message);
+                return;
+            }
+
+            if (authMode === "register") {
+                if (existing) {
+                    showAuthMsg("Ce compte existe déjà. Connecte-toi ou change d'identifiant.");
+                    return;
+                }
+                const { data: created, error: insErr } = await supabaseClient
+                    .from("quiz_users")
+                    .insert([{
+                        first_name: first,
+                        last_name: last,
+                        normalized_key: key,
+                        password_hash: hash,
+                        is_admin: false
+                    }])
+                    .select()
+                    .single();
+                if (insErr) {
+                    showAuthMsg("Création impossible : " + insErr.message);
+                    return;
+                }
+                currentUser = created;
+            } else {
+                if (!existing || existing.password_hash !== hash) {
+                    showAuthMsg("Identifiants ou mot de passe incorrects.");
+                    return;
+                }
+                currentUser = existing;
+            }
+
+            onLoggedIn();
+        }
+
+        function logout() {
+            currentUser = null;
+            myAnswersToday = {};
+            document.getElementById("user-bar").classList.add("hidden");
+            document.getElementById("admin-panel").classList.add("hidden");
+            document.getElementById("questions-section").classList.add("hidden");
+            document.getElementById("auth-section").classList.remove("hidden");
+        }
+
+        async function onLoggedIn() {
+            document.getElementById("auth-section").classList.add("hidden");
+            const bar = document.getElementById("user-bar");
+            bar.classList.remove("hidden");
+            bar.classList.add("flex");
+            document.getElementById("user-badge").textContent =
+                `${currentUser.first_name} ${currentUser.last_name}${currentUser.is_admin ? " • ADMIN" : ""}`;
+
+            if (currentUser.is_admin) {
+                document.getElementById("admin-panel").classList.remove("hidden");
+                document.getElementById("questions-section").classList.add("hidden");
+            } else {
+                document.getElementById("admin-panel").classList.add("hidden");
+                document.getElementById("questions-section").classList.remove("hidden");
+            }
+
+            await refreshAll();
+        }
+
+        async function loadGameState() {
+            const { data } = await supabaseClient.from("quiz_state").select("*").eq("id", 1).single();
+            gameState = data;
+        }
+
+        async function syncDailyDrawIfRunning() {
+            if (!gameState || gameState.status !== "running") return;
+
+            const todayKey = getGameDayKey();
+            if (gameState.current_day_key === todayKey) return;
+
+            const usedMap = { ...(gameState.used_question_ids || {}) };
+            const dailyQuestions = {};
+            let anyCategoryLeft = false;
+
+            for (const cat of CATEGORIES) {
+                const pool = QUESTION_BANK[cat] || [];
+                const usedIds = new Set(usedMap[cat] || []);
+                const available = pool.filter(q => !usedIds.has(q.id));
+
+                if (available.length > 0) {
+                    anyCategoryLeft = true;
+                    const picked = available[Math.floor(Math.random() * available.length)];
+                    dailyQuestions[cat] = picked;
+                    usedIds.add(picked.id);
+                    usedMap[cat] = Array.from(usedIds);
+                } else {
+                    dailyQuestions[cat] = null;
+                }
+            }
+
+            const nextStatus = anyCategoryLeft ? "running" : "exhausted";
+
+            const { data: updated } = await supabaseClient
+                .from("quiz_state")
+                .update({
+                    status: nextStatus,
+                    current_day_key: todayKey,
+                    daily_questions: dailyQuestions,
+                    used_question_ids: usedMap,
+                    updated_at: new Date().toISOString()
+                })
+                .eq("id", 1)
+                .select()
+                .single();
+
+            if (updated) gameState = updated;
+        }
+
+        async function adminStartGame() {
+            await loadGameState();
+            const { data } = await supabaseClient
+                .from("quiz_state")
+                .update({ status: "running", updated_at: new Date().toISOString() })
+                .eq("id", 1)
+                .select()
+                .single();
+            gameState = data;
+            await syncDailyDrawIfRunning();
+            document.getElementById("admin-feedback").textContent = "Jeu lancé : tirage quotidien actif (bascule à 8h00).";
+            await refreshAll();
+        }
+
+        async function adminPauseGame() {
+            const { data } = await supabaseClient
+                .from("quiz_state")
+                .update({ status: "paused", updated_at: new Date().toISOString() })
+                .eq("id", 1)
+                .select()
+                .single();
+            gameState = data;
+            document.getElementById("admin-feedback").textContent = "Jeu mis en pause.";
+            await refreshAll();
+        }
+
+        async function adminResetAll() {
+            const ok = confirm("Réinitialiser TOTALEMENT le jeu (questions tombées, tirages, réponses et scores des joueurs) ?");
+            if (!ok) return;
+
+            await supabaseClient.from("quiz_answers").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+
+            const emptyScores = {};
+            const emptyUsed = {};
+            for (const cat of CATEGORIES) {
+                emptyScores[cat] = 0;
+                emptyUsed[cat] = [];
+            }
+
+            await supabaseClient
+                .from("quiz_users")
+                .update({ scores_by_category: emptyScores })
+                .eq("is_admin", false);
+
+            const { data } = await supabaseClient
+                .from("quiz_state")
+                .update({
+                    status: "paused",
+                    current_day_key: null,
+                    daily_questions: {},
+                    used_question_ids: emptyUsed,
+                    updated_at: new Date().toISOString()
+                })
+                .eq("id", 1)
+                .select()
+                .single();
+
+            gameState = data;
+            document.getElementById("admin-feedback").textContent = "Réinitialisation globale effectuée. Le jeu est revenu à son état d'origine.";
+            await refreshAll();
+        }
+
+        async function loadMyAnswersToday() {
+            myAnswersToday = {};
+            if (!currentUser || !gameState?.current_day_key) return;
+            const { data } = await supabaseClient
+                .from("quiz_answers")
+                .select("*")
+                .eq("user_id", currentUser.id)
+                .eq("day_key", gameState.current_day_key);
+            (data || []).forEach(row => {
+                myAnswersToday[row.category] = row;
+            });
+        }
+
+        async function submitAnswer(category) {
+            if (!currentUser || currentUser.is_admin || gameState?.status !== "running") return;
+            if (myAnswersToday[category]) return;
+
+            const q = gameState.daily_questions?.[category];
+            if (!q) return;
+
+            let submitted = "";
+            if (q.type === "qcm") {
+                const checked = document.querySelector(`input[name="qcm-${category}"]:checked`);
+                if (!checked) return;
+                submitted = checked.value;
+            } else {
+                const inp = document.getElementById(`libre-${encodeURIComponent(category)}`);
+                submitted = inp ? inp.value.trim() : "";
+                if (!submitted) return;
+            }
+
+            const accepted = (q.reponses || []).map(normalizeText);
+            const isCorrect = accepted.includes(normalizeText(submitted));
+            const pts = isCorrect ? Number(q.points || 0) : 0;
+
+            await supabaseClient.from("quiz_answers").insert([{
+                user_id: currentUser.id,
+                day_key: gameState.current_day_key,
+                category,
+                question_id: q.id,
+                submitted_answer: submitted,
+                is_correct: isCorrect,
+                points_awarded: pts
+            }]);
+
+            const scores = { ...(currentUser.scores_by_category || {}) };
+            scores[category] = Number(scores[category] || 0) + pts;
+
+            const { data: updatedUser } = await supabaseClient
+                .from("quiz_users")
+                .update({ scores_by_category: scores })
+                .eq("id", currentUser.id)
+                .select()
+                .single();
+
+            if (updatedUser) currentUser = updatedUser;
+            await loadMyAnswersToday();
+            renderQuestions();
+            await loadAndRenderLeaderboards();
+        }
+
+        function renderQuestions() {
+            const grid = document.getElementById("questions-grid");
+            document.getElementById("day-key-label").textContent =
+                gameState?.current_day_key ? `Session du ${gameState.current_day_key} (renouvellement 8h00)` : "Aucune session active";
+
+            if (gameState?.status === "paused") {
+                grid.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-slate-900 border border-slate-800 text-slate-300">Le jeu est en pause. Attends que l'admin le lance.</div>`;
+                return;
+            }
+
+            if (gameState?.status === "exhausted") {
+                grid.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-rose-950/40 border border-rose-700/40 text-rose-200">Plus de questions disponibles : le jeu s'est arrêté jusqu'à la prochaine réinitialisation.</div>`;
+                return;
+            }
+
+            grid.innerHTML = CATEGORIES.map(cat => {
+                const q = gameState?.daily_questions?.[cat];
+                const answered = myAnswersToday[cat];
+
+                if (!q) {
+                    return `
+                        <div class="p-5 rounded-2xl bg-slate-900/70 border border-slate-800">
+                            <p class="text-xs font-mono uppercase text-amber-400">${cat}</p>
+                            <p class="text-sm text-slate-400 mt-2">Plus de questions restantes dans cette catégorie.</p>
+                        </div>
+                    `;
+                }
+
+                let bodyHtml = "";
+                if (answered) {
+                    bodyHtml = `
+                        <div class="p-3 rounded-xl text-sm ${answered.is_correct ? "bg-emerald-950/60 text-emerald-200 border border-emerald-700/40" : "bg-rose-950/60 text-rose-200 border border-rose-700/40"}">
+                            Réponse enregistrée : <strong>${escapeHtml(answered.submitted_answer)}</strong>
+                            (${answered.is_correct ? `+${answered.points_awarded} pts` : "0 pt"})
+                        </div>
+                    `;
+                } else if (q.type === "qcm") {
+                    bodyHtml = `
+                        <div class="space-y-2">
+                            ${(q.options || []).map(opt => `
+                                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer text-sm">
+                                    <input type="radio" name="qcm-${cat}" value="${escapeHtml(opt)}">
+                                    <span>${escapeHtml(opt)}</span>
+                                </label>
+                            `).join("")}
+                            <button onclick="submitAnswer('${cat}')" class="mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">
+                                Valider
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    bodyHtml = `
+                        <div class="flex gap-2">
+                            <input id="libre-${encodeURIComponent(cat)}" type="text" placeholder="Ta réponse..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                            <button onclick="submitAnswer('${cat}')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">
+                                Valider
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono uppercase text-amber-400">${cat}</span>
+                            <span class="text-xs font-mono text-emerald-300">+${q.points} pts</span>
+                        </div>
+                        <p class="font-semibold text-white">${escapeHtml(q.question)}</p>
+                        ${bodyHtml}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function loadAndRenderLeaderboards() {
+            const { data } = await supabaseClient.from("quiz_users").select("*").eq("is_admin", false);
+            allUsers = data || [];
+
+            const withAvg = allUsers.map(u => {
+                const s = u.scores_by_category || {};
+                const sum = CATEGORIES.reduce((acc, c) => acc + Number(s[c] || 0), 0);
+                return { ...u, avg: sum / CATEGORIES.length };
+            });
+
+            const topGlobal = [...withAvg].sort((a, b) => b.avg - a.avg).slice(0, 5);
+            document.getElementById("leaderboard-global").innerHTML = topGlobal.length
+                ? topGlobal.map((u, i) => `
+                    <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/70">
+                        <span><strong>#${i + 1}</strong> ${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</span>
+                        <span class="font-mono text-amber-300">${u.avg.toFixed(1)} moy.</span>
+                    </div>
+                `).join("")
+                : `<p class="text-slate-500">Aucun joueur pour le moment.</p>`;
+
+            document.getElementById("leaderboards-categories").innerHTML = CATEGORIES.map(cat => {
+                const topCat = [...allUsers]
+                    .sort((a, b) => Number(b.scores_by_category?.[cat] || 0) - Number(a.scores_by_category?.[cat] || 0))
+                    .slice(0, 5);
+
+                return `
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2">
+                        <h3 class="text-xs font-mono uppercase text-indigo-300">${cat}</h3>
+                        ${topCat.length ? topCat.map((u, i) => `
+                            <div class="flex items-center justify-between text-sm px-2.5 py-1.5 rounded-lg bg-slate-950/60">
+                                <span>#${i + 1} ${escapeHtml(u.first_name)} ${escapeHtml(u.last_name)}</span>
+                                <span class="font-mono text-emerald-300">${Number(u.scores_by_category?.[cat] || 0)} pts</span>
+                            </div>
+                        `).join("") : `<p class="text-xs text-slate-500">Aucun score.</p>`}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function updateStatusBanner() {
+            const st = gameState?.status || "paused";
+            const map = {
+                running: "État : EN COURS (tirage quotidien à 8h00)",
+                paused: "État : EN PAUSE",
+                exhausted: "État : ÉPUISÉ (réinitialisation admin requise)"
+            };
+            document.getElementById("status-banner").textContent = map[st] || st;
+        }
+
+        async function refreshAll() {
+            await loadGameState();
+            await syncDailyDrawIfRunning();
+            updateStatusBanner();
+            if (currentUser && !currentUser.is_admin) {
+                await loadMyAnswersToday();
+                renderQuestions();
+            }
+            await loadAndRenderLeaderboards();
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // Chargement initial des classements & de l'état
+        refreshAll();
+    </script>
+</body>
+</html>
